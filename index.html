@@ -78,6 +78,9 @@
     <h1>Laisse le destin <span>décider.</span></h1>
     <p class="sub">Add your options, choose how it lands, then press play.</p>
     <div class="card">
+      <label>Language <span style="font-weight:400;color:var(--muted)">(spin button &amp; play screen)</span></label>
+      <select id="langSelect"><option value="en">🇬🇧 English</option><option value="fr">🇫🇷 Français</option></select>
+
       <label>Title <span style="font-weight:400;color:var(--muted)">(the last word is highlighted)</span></label>
       <input type="text" id="titleInput" value="Laisse le destin décider.">
 
@@ -113,15 +116,16 @@
     <div id="band"></div>
   </div></div>
   <div id="controls">
-    <button class="btn" id="spinBtn">⟳ Lancer</button>
-    <div class="press">Appuyez sur <kbd>Espace</kbd> pour lancer</div>
+    <button class="btn" id="spinBtn"></button>
+    <div class="press" id="pressHint"></div>
   </div>
 </div>
+<canvas id="confetti" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50"></canvas>
 
 <script>
 const $ = id => document.getElementById(id);
 const STORE = 'destin-wheel-v1';
-let state = { title:'Laisse le destin décider.', items:['Trading','Dropshipping','YouTube Kids','E-Commerce','Affiliate Marketing'], rig:'random', muted:false };
+let state = { title:'Laisse le destin décider.', items:['Trading','Dropshipping','YouTube Kids','E-Commerce','Affiliate Marketing'], rig:'random', muted:false, lang:'fr' };
 try { Object.assign(state, JSON.parse(localStorage.getItem(STORE)) || {}); } catch(e) {}
 const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch(e) {} };
 
@@ -158,6 +162,70 @@ $('playBtn').onclick = () => {
   renderTitle(); buildReel();
 };
 renderItems();
+
+/* ---------- LANGUAGE ---------- */
+const TEXT = {
+  en: { spin:'⟳ Spin', hint:'Press <kbd>Space</kbd> to spin', edit:'Edit', title:'Let fate decide.' },
+  fr: { spin:'⟳ Lancer', hint:'Appuyez sur <kbd>Espace</kbd> pour lancer', edit:'Modifier', title:'Laisse le destin décider.' },
+};
+function applyLang() {
+  const t = TEXT[state.lang] || TEXT.fr;
+  $('spinBtn').textContent = t.spin;
+  $('pressHint').innerHTML = t.hint;
+  $('backBtn').textContent = t.edit;
+  document.documentElement.lang = state.lang;
+}
+$('langSelect').value = state.lang;
+$('langSelect').onchange = e => {
+  const wasDefault = Object.values(TEXT).some(t => t.title === state.title.trim());
+  state.lang = e.target.value;
+  if (wasDefault) { state.title = TEXT[state.lang].title; $('titleInput').value = state.title; }
+  save(); applyLang();
+};
+applyLang();
+
+/* ---------- CONFETTI ---------- */
+const cv = $('confetti'), cx = cv.getContext('2d');
+let parts = [], confettiRunning = false;
+function confetti() {
+  cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio;
+  const css = getComputedStyle(document.documentElement);
+  const cols = ['--btn','--accent','--win'].map(v => css.getPropertyValue(v).trim()).concat(['#facc15','#f472b6','#ffffff','#60a5fa']);
+  const band = $('band').getBoundingClientRect(), y = (band.top + band.height/2) * devicePixelRatio;
+  const W = cv.width;
+  for (let i = 0; i < 220; i++) {
+    const fromLeft = i % 2 === 0;
+    parts.push({
+      x: fromLeft ? 0 : W, y,
+      vx: (fromLeft ? 1 : -1) * (6 + Math.random()*16) * devicePixelRatio,
+      vy: (-8 - Math.random()*14) * devicePixelRatio,
+      w: (6 + Math.random()*8) * devicePixelRatio, h: (4 + Math.random()*6) * devicePixelRatio,
+      r: Math.random()*6, vr: (Math.random()-.5)*0.4,
+      c: cols[Math.floor(Math.random()*cols.length)], life: 0
+    });
+  }
+  // a second shower from the top
+  for (let i = 0; i < 120; i++) parts.push({
+    x: Math.random()*W, y: -20, vx: (Math.random()-.5)*4*devicePixelRatio, vy: Math.random()*4*devicePixelRatio,
+    w: (6 + Math.random()*8)*devicePixelRatio, h: (4 + Math.random()*6)*devicePixelRatio,
+    r: Math.random()*6, vr: (Math.random()-.5)*0.4, c: cols[Math.floor(Math.random()*cols.length)], life: -Math.random()*30
+  });
+  if (!confettiRunning) { confettiRunning = true; requestAnimationFrame(drawConfetti); }
+}
+function drawConfetti() {
+  cx.clearRect(0,0,cv.width,cv.height);
+  const g = 0.35 * devicePixelRatio;
+  parts = parts.filter(p => p.y < cv.height + 40 && p.life < 400);
+  parts.forEach(p => {
+    p.life++; if (p.life < 0) return;
+    p.vx *= 0.985; p.vy = p.vy * 0.985 + g; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+    cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r);
+    cx.scale(1, Math.cos(p.life * 0.15)); cx.fillStyle = p.c;
+    cx.fillRect(-p.w/2, -p.h/2, p.w, p.h); cx.restore();
+  });
+  if (parts.length) requestAnimationFrame(drawConfetti);
+  else { confettiRunning = false; cx.clearRect(0,0,cv.width,cv.height); }
+}
 
 /* ---------- COLORS ---------- */
 const COLORS = [
@@ -252,7 +320,7 @@ function spin() {
     else {
       pos = target; setStrip(pos, 0);
       cells[target].classList.add('winner');
-      band.className = 'win'; winSound();
+      band.className = 'win'; winSound(); popSound(); confetti();
       spinning = false; $('spinBtn').disabled = false;
       pos = n*2 + targetIdx; // reset to top silently later
       setTimeout(() => { if (!spinning) { cells.forEach(c=>c.classList.remove('winner')); setStrip(pos,0); cells[pos].classList.add('winner'); } }, 50);
@@ -288,6 +356,16 @@ function winSound() {
   const t = ctx.currentTime + 0.05;
   [523.25, 659.25, 783.99, 1046.5].forEach((f,i) => { tone(f, t+i*0.09, 0.5, 0.22, 'triangle'); tone(f*2, t+i*0.09, 0.3, 0.05, 'sine'); });
   [1046.5,1318.5,1568].forEach(f => tone(f, t+0.4, 1.3, 0.12, 'triangle')); // final chord
+}
+function popSound() {
+  if (state.muted || !ctx) return;
+  [0, 0.12].forEach(d => {               // two confetti-cannon "pops"
+    const len = ctx.sampleRate * 0.25, buf = ctx.createBuffer(1, len, ctx.sampleRate), data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random()*2-1) * Math.pow(1 - i/len, 4);
+    const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = buf; f.type = 'bandpass'; f.frequency.value = 1200; g.gain.value = 0.6;
+    src.connect(f).connect(g).connect(ctx.destination); src.start(ctx.currentTime + d);
+  });
 }
 function renderSoundBtn() { $('soundBtn').textContent = state.muted ? '🔇' : '🔊'; }
 $('soundBtn').onclick = () => { state.muted = !state.muted; save(); renderSoundBtn(); };
