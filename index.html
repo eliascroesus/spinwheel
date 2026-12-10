@@ -68,7 +68,7 @@
   .press kbd { border:1px solid var(--line); background:#fff; border-radius:6px; padding:2px 8px; color:var(--ink); font:600 12px 'Inter',sans-serif; margin:0 4px; }
   #topBtns { position:fixed; top:16px; right:16px; display:flex; gap:8px; z-index:10; }
   #topBtns button { background:#fff; border:1px solid var(--line); color:var(--ink); border-radius:12px; padding:8px 14px; font:600 14px 'Inter',sans-serif; cursor:pointer; }
-  :fullscreen #topBtns { opacity:.15; transition:opacity .3s; } :fullscreen #topBtns:hover { opacity:1; }
+  :fullscreen #topBtns { display:none; } :-webkit-full-screen #topBtns { display:none; }
   #topBtns button:hover { border-color:var(--cyan); }
 
   /* ---------- NEON STYLE (dark + blinking red) ---------- */
