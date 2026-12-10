@@ -86,7 +86,7 @@
   body.neon .cell.winner { color:#fff; opacity:1; text-shadow:0 0 12px #fff, 0 0 30px #ff2a2a; }
   body.neon #fadeTop { background:linear-gradient(#0b0708,transparent); }
   body.neon #fadeBot { background:linear-gradient(transparent,#0b0708); }
-  body.neon #band { left:18%; right:18%; border-radius:0; background:linear-gradient(90deg, rgba(120,0,0,.0), rgba(170,10,20,.55) 20%, rgba(170,10,20,.55) 80%, rgba(120,0,0,0)); border:1px solid rgba(255,42,42,.45); box-shadow:0 0 24px rgba(255,0,0,.25); }
+  body.neon #band { border-radius:0; background:linear-gradient(90deg, rgba(120,0,0,.0), rgba(170,10,20,.55) 20%, rgba(170,10,20,.55) 80%, rgba(120,0,0,0)); border:1px solid rgba(255,42,42,.45); box-shadow:0 0 24px rgba(255,0,0,.25); }
   body.neon #band::before, body.neon #band::after { content:''; position:absolute; top:-8px; bottom:-8px; width:14px; border:2px solid #ff2a2a; filter:drop-shadow(0 0 4px #ff2a2a); }
   body.neon #band::before { left:-10px; border-right:none; } body.neon #band::after { right:-10px; border-left:none; }
   body.neon #band.spinning { background:linear-gradient(90deg, rgba(120,0,0,0), rgba(220,20,30,.7) 20%, rgba(220,20,30,.7) 80%, rgba(120,0,0,0)); box-shadow:0 0 40px rgba(255,0,0,.5); }
@@ -132,6 +132,7 @@
       <button class="linkbtn" id="resetColors">Reset to default colors</button>
 
       <button class="btn play" id="playBtn">▶ Play</button>
+      <button class="btn soft play" id="playFsBtn" style="margin-top:10px">⛶ Play in full screen</button>
     </div>
   </div>
 </div>
@@ -308,7 +309,7 @@ $('title').addEventListener('blur', () => { state.title = $('title').textContent
 $('title').addEventListener('keydown', e => { if (e.key==='Enter') { e.preventDefault(); $('title').blur(); } });
 
 /* ---------- REEL ---------- */
-let VISIBLE = 5;
+let VISIBLE = 5, widths = [];
 let rowH = 0, pos = 0, spinning = false, cells = [];
 const REPEAT = 60;
 
@@ -322,17 +323,24 @@ function buildReel() {
   const fs = Math.min(rowH * 0.6, reel.clientWidth * 0.9 / (longest * 0.7));
   for (let r = 0; r < REPEAT; r++) state.items.forEach(t => {
     const c = document.createElement('div'); c.className='cell';
-    c.style.height = rowH+'px'; c.style.fontSize = fs+'px'; c.textContent = t;
+    c.style.height = rowH+'px'; c.style.fontSize = fs+'px'; const sp = document.createElement('span'); sp.textContent = t; c.appendChild(sp);
     strip.appendChild(c); cells.push(c);
   });
   const band = $('band'); band.style.top = rowH*Math.floor(VISIBLE/2)+'px'; band.style.height = rowH+'px';
   band.className = '';
+  widths = state.items.map((t,i) => cells[i].firstChild.offsetWidth);
   pos = ((pos % n) + n) % n + n * 2; // keep index, start near top of strip
   setStrip(pos, 0);
 }
 function setStrip(p, blur) {
   // p = index of item sitting in the centre row (row 2)
   $('strip').style.transform = `translateY(${(Math.floor(VISIBLE/2) - p) * rowH}px)`;
+  if (state.theme === 'neon' && widths.length) {   // red box hugs the word in the middle
+    const n = widths.length, i = Math.floor(p), f = p - i;
+    const w = widths[((i % n)+n)%n] * (1-f) + widths[(((i+1) % n)+n)%n] * f;
+    const full = $('reel').clientWidth, bw = Math.min(full - 30, w + rowH * 0.9);
+    const band = $('band'); band.style.left = (full - bw)/2 + 'px'; band.style.right = 'auto'; band.style.width = bw + 'px';
+  } else { const band = $('band'); band.style.left = band.style.right = band.style.width = ''; }
   $('strip').style.filter = blur > 0.5 ? `blur(${Math.min(blur,8)}px)` : 'none';
 }
 window.addEventListener('resize', () => { if (!$('game').classList.contains('hidden') && !spinning) buildReel(); });
@@ -425,6 +433,8 @@ function toggleFs() {
 }
 function renderFsBtn() { $('fsBtn').textContent = isFs() ? '✕ Exit full screen' : '⛶ Full screen'; }
 $('fsBtn').onclick = toggleFs;
+$('playFsBtn').onclick = () => { $('playBtn').click(); if (!$('game').classList.contains('hidden') && !isFs()) toggleFs(); };
+if (document.fonts) document.fonts.ready.then(() => { if (!$('game').classList.contains('hidden') && !spinning) buildReel(); });
 document.addEventListener('fullscreenchange', renderFsBtn);
 document.addEventListener('webkitfullscreenchange', renderFsBtn);
 document.addEventListener('keydown', e => {
