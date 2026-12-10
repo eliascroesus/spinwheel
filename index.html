@@ -68,6 +68,7 @@
   .press kbd { border:1px solid var(--line); background:#fff; border-radius:6px; padding:2px 8px; color:var(--ink); font:600 12px 'Inter',sans-serif; margin:0 4px; }
   #topBtns { position:fixed; top:16px; right:16px; display:flex; gap:8px; z-index:10; }
   #topBtns button { background:#fff; border:1px solid var(--line); color:var(--ink); border-radius:12px; padding:8px 14px; font:600 14px 'Inter',sans-serif; cursor:pointer; }
+  :fullscreen #topBtns { opacity:.15; transition:opacity .3s; } :fullscreen #topBtns:hover { opacity:1; }
   #topBtns button:hover { border-color:var(--cyan); }
 
   /* ---------- NEON STYLE (dark + blinking red) ---------- */
@@ -137,6 +138,7 @@
 
 <div id="game" class="hidden">
   <div id="topBtns">
+    <button id="fsBtn">⛶ Full screen</button>
     <button id="themeBtn">🎨 Style</button>
     <button id="soundBtn">🔊</button>
     <button id="backBtn">Edit</button>
@@ -413,6 +415,21 @@ function renderSoundBtn() { $('soundBtn').textContent = state.muted ? '🔇' : '
 $('soundBtn').onclick = () => { state.muted = !state.muted; save(); renderSoundBtn(); };
 renderSoundBtn();
 applyTheme();
+
+/* ---------- FULL SCREEN ---------- */
+function isFs() { return document.fullscreenElement || document.webkitFullscreenElement; }
+function toggleFs() {
+  const el = document.documentElement;
+  if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  else (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+}
+function renderFsBtn() { $('fsBtn').textContent = isFs() ? '✕ Exit full screen' : '⛶ Full screen'; }
+$('fsBtn').onclick = toggleFs;
+document.addEventListener('fullscreenchange', renderFsBtn);
+document.addEventListener('webkitfullscreenchange', renderFsBtn);
+document.addEventListener('keydown', e => {
+  if ((e.key === 'f' || e.key === 'F') && !$('game').classList.contains('hidden') && document.activeElement !== $('title')) toggleFs();
+});
 </script>
 </body>
 </html>
