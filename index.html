@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Laisse le destin décider</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Russo+One&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg:#f1fafd; --card:#ffffff; --ink:#0f1b2d; --muted:#5b6778; --line:#dcecf3;
@@ -69,6 +69,34 @@
   #topBtns { position:fixed; top:16px; right:16px; display:flex; gap:8px; z-index:10; }
   #topBtns button { background:#fff; border:1px solid var(--line); color:var(--ink); border-radius:12px; padding:8px 14px; font:600 14px 'Inter',sans-serif; cursor:pointer; }
   #topBtns button:hover { border-color:var(--cyan); }
+
+  /* ---------- NEON STYLE (dark + blinking red) ---------- */
+  body.neon { --bg:#0b0708; --text:#e9e6e6; --accent:#ff2a2a; --btn:#e0141e; --win:#ff2a2a; --reel:transparent; }
+  body.neon #game { background:radial-gradient(ellipse at center, #1c0c0e 0%, #0b0708 70%); }
+  body.neon #title { font-family:'Russo One',sans-serif; font-weight:400; letter-spacing:1px; text-transform:uppercase; text-shadow:0 0 18px rgba(255,42,42,.35); }
+  body.neon #frame { background:transparent; border:none; box-shadow:none; padding:4vh 0; position:relative; }
+  body.neon #frame::before, body.neon #frame::after { content:''; position:absolute; left:0; right:0; height:6px;
+    background:radial-gradient(circle, #ff2a2a 0 2px, transparent 2.5px) 0 0/14px 6px repeat-x;
+    filter:drop-shadow(0 0 4px #ff2a2a) drop-shadow(0 0 10px #ff0000); animation:ledBlink 1s steps(2) infinite; }
+  body.neon #frame::before { top:1vh; } body.neon #frame::after { bottom:1vh; animation-delay:.5s; }
+  @keyframes ledBlink { 0% { opacity:1; } 50% { opacity:.25; } }
+  body.neon #reel { background:transparent; border:none; border-radius:0; }
+  body.neon .cell { font-family:'Russo One',sans-serif; font-weight:400; letter-spacing:1px; color:#d9d4d4; opacity:.75; }
+  body.neon .cell.winner { color:#fff; opacity:1; text-shadow:0 0 12px #fff, 0 0 30px #ff2a2a; }
+  body.neon #fadeTop { background:linear-gradient(#0b0708,transparent); }
+  body.neon #fadeBot { background:linear-gradient(transparent,#0b0708); }
+  body.neon #band { left:18%; right:18%; border-radius:0; background:linear-gradient(90deg, rgba(120,0,0,.0), rgba(170,10,20,.55) 20%, rgba(170,10,20,.55) 80%, rgba(120,0,0,0)); border:1px solid rgba(255,42,42,.45); box-shadow:0 0 24px rgba(255,0,0,.25); }
+  body.neon #band::before, body.neon #band::after { content:''; position:absolute; top:-8px; bottom:-8px; width:14px; border:2px solid #ff2a2a; filter:drop-shadow(0 0 4px #ff2a2a); }
+  body.neon #band::before { left:-10px; border-right:none; } body.neon #band::after { right:-10px; border-left:none; }
+  body.neon #band.spinning { background:linear-gradient(90deg, rgba(120,0,0,0), rgba(220,20,30,.7) 20%, rgba(220,20,30,.7) 80%, rgba(120,0,0,0)); box-shadow:0 0 40px rgba(255,0,0,.5); }
+  body.neon #band.win { animation:winBlink .35s ease-in-out 6 alternate; background:linear-gradient(90deg, rgba(120,0,0,0), rgba(230,20,30,.8) 15%, rgba(230,20,30,.8) 85%, rgba(120,0,0,0)); border-color:#ff4a4a; box-shadow:0 0 50px rgba(255,0,0,.7); }
+  @keyframes winBlink { from { opacity:1; } to { opacity:.35; } }
+  body.neon .btn { background:linear-gradient(#ff3b3b,#c50f18); font-family:'Russo One',sans-serif; font-weight:400; letter-spacing:2px; text-transform:uppercase; box-shadow:0 0 18px rgba(255,30,30,.7), 0 0 40px rgba(255,0,0,.35); animation:btnBlink 1.2s ease-in-out infinite; }
+  body.neon .btn:disabled { animation:none; }
+  @keyframes btnBlink { 50% { box-shadow:0 0 6px rgba(255,30,30,.4), 0 0 12px rgba(255,0,0,.15); } }
+  body.neon .press { color:#8a7f80; }
+  body.neon .press kbd { background:#1c1112; border-color:#3a2224; color:#eee; }
+  body.neon #topBtns button { background:#1c1112; border-color:#3a2224; color:#eee; }
 </style>
 </head>
 <body>
@@ -78,6 +106,9 @@
     <h1>Laisse le destin <span>décider.</span></h1>
     <p class="sub">Add your options, choose how it lands, then press play.</p>
     <div class="card">
+      <label>Style</label>
+      <select id="themeSelect"><option value="crilly">☀️ Clean (light blue)</option><option value="neon">🔴 Neon (dark, blinking red)</option></select>
+
       <label>Language <span style="font-weight:400;color:var(--muted)">(spin button &amp; play screen)</span></label>
       <select id="langSelect"><option value="en">🇬🇧 English</option><option value="fr">🇫🇷 Français</option></select>
 
@@ -106,6 +137,7 @@
 
 <div id="game" class="hidden">
   <div id="topBtns">
+    <button id="themeBtn">🎨 Style</button>
     <button id="soundBtn">🔊</button>
     <button id="backBtn">Edit</button>
   </div>
@@ -184,12 +216,21 @@ $('langSelect').onchange = e => {
 };
 applyLang();
 
+/* ---------- STYLE ---------- */
+function applyTheme() {
+  document.body.classList.toggle('neon', state.theme === 'neon');
+  $('themeSelect').value = state.theme || 'crilly';
+  if (!$('game').classList.contains('hidden') && !spinning) buildReel();
+}
+$('themeSelect').onchange = e => { state.theme = e.target.value; save(); applyTheme(); };
+$('themeBtn').onclick = () => { if (spinning) return; state.theme = state.theme === 'neon' ? 'crilly' : 'neon'; save(); applyTheme(); };
+
 /* ---------- CONFETTI ---------- */
 const cv = $('confetti'), cx = cv.getContext('2d');
 let parts = [], confettiRunning = false;
 function confetti() {
   cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio;
-  const css = getComputedStyle(document.documentElement);
+  const css = getComputedStyle(document.body);
   const cols = ['--btn','--accent','--win'].map(v => css.getPropertyValue(v).trim()).concat(['#facc15','#f472b6','#ffffff','#60a5fa']);
   const band = $('band').getBoundingClientRect(), y = (band.top + band.height/2) * devicePixelRatio;
   const W = cv.width;
@@ -265,12 +306,13 @@ $('title').addEventListener('blur', () => { state.title = $('title').textContent
 $('title').addEventListener('keydown', e => { if (e.key==='Enter') { e.preventDefault(); $('title').blur(); } });
 
 /* ---------- REEL ---------- */
-const VISIBLE = 5;
+let VISIBLE = 5;
 let rowH = 0, pos = 0, spinning = false, cells = [];
 const REPEAT = 60;
 
 function buildReel() {
   const reel = $('reel'), strip = $('strip');
+  VISIBLE = state.theme === 'neon' ? 3 : 5;
   rowH = reel.clientHeight / VISIBLE;
   const n = state.items.length;
   strip.innerHTML = ''; cells = [];
@@ -281,14 +323,14 @@ function buildReel() {
     c.style.height = rowH+'px'; c.style.fontSize = fs+'px'; c.textContent = t;
     strip.appendChild(c); cells.push(c);
   });
-  const band = $('band'); band.style.top = rowH*2+'px'; band.style.height = rowH+'px';
+  const band = $('band'); band.style.top = rowH*Math.floor(VISIBLE/2)+'px'; band.style.height = rowH+'px';
   band.className = '';
   pos = ((pos % n) + n) % n + n * 2; // keep index, start near top of strip
   setStrip(pos, 0);
 }
 function setStrip(p, blur) {
   // p = index of item sitting in the centre row (row 2)
-  $('strip').style.transform = `translateY(${(2 - p) * rowH}px)`;
+  $('strip').style.transform = `translateY(${(Math.floor(VISIBLE/2) - p) * rowH}px)`;
   $('strip').style.filter = blur > 0.5 ? `blur(${Math.min(blur,8)}px)` : 'none';
 }
 window.addEventListener('resize', () => { if (!$('game').classList.contains('hidden') && !spinning) buildReel(); });
@@ -370,6 +412,7 @@ function popSound() {
 function renderSoundBtn() { $('soundBtn').textContent = state.muted ? '🔇' : '🔊'; }
 $('soundBtn').onclick = () => { state.muted = !state.muted; save(); renderSoundBtn(); };
 renderSoundBtn();
+applyTheme();
 </script>
 </body>
 </html>
